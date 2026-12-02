@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kapooy Digital Scoreboard</title>
+<style>
+  :root { --sky:#dff1ff; --pink:#f20a91; --blue:#536cf4; --yellow:#ffd94f; --green:#75d34b; --purple:#6025df; --ink:#202c3a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Trebuchet MS",Arial,sans-serif; color:var(--ink); background:#f7fbff; }
+  .page { min-height:100vh; max-width:1100px; margin:auto; padding:22px 16px 40px; position:relative; overflow:hidden; }
+  .sky { background:var(--sky); border:1px solid #c7e2f5; border-radius:24px; padding:24px 18px 28px; position:relative; overflow:hidden; }
+  .cloud { position:absolute; width:190px; height:72px; border:2px solid #a9c3d4; border-radius:55px; opacity:.6; pointer-events:none; }
+  .cloud:before,.cloud:after { content:""; position:absolute; background:var(--sky); border:2px solid #a9c3d4; border-bottom:0; }
+  .cloud:before { width:70px;height:65px;border-radius:50px 50px 0 0;left:28px;top:-34px; }
+  .cloud:after { width:85px;height:76px;border-radius:55px 55px 0 0;left:75px;top:-42px; }
+  .cloud.one { top:20px;left:-85px; }
+  .cloud.two { right:-95px;bottom:8px;transform:scale(1.2); }
+  .logo { text-align:center; font-weight:1000; letter-spacing:-4px; font-size:clamp(48px,10vw,86px); line-height:1; position:relative; z-index:1; }
+  .logo span:nth-child(1){color:var(--pink)} .logo span:nth-child(2){color:var(--blue)} .logo span:nth-child(3){color:#ff3339}
+  .logo span:nth-child(4){color:var(--yellow)} .logo span:nth-child(5){color:var(--green)} .logo span:nth-child(6){color:var(--purple)}
+  h1 { text-align:center; font-family:"Comic Sans MS","Trebuchet MS",cursive; font-size:clamp(25px,5vw,38px); font-weight:700; margin:7px 0 0; position:relative; z-index:1; }
+  .subtitle { text-align:center; margin:6px 0 0; font-size:14px; color:#496477; position:relative; z-index:1; }
+  .toolbar { display:flex; flex-wrap:wrap; align-items:end; justify-content:center; gap:12px; margin:20px 0; }
+  .control { background:white; border:1px solid #d4e1ea; border-radius:14px; padding:10px 12px; display:flex; align-items:center; gap:9px; box-shadow:0 2px 7px #18344b0b; }
+  label { font-weight:700; font-size:14px; }
+  input[type=number] { width:65px; padding:7px; border:1px solid #c9d7e2; border-radius:8px; font:inherit; }
+  button { border:0; border-radius:11px; padding:10px 15px; font-weight:800; font-size:14px; cursor:pointer; transition:transform .08s,filter .15s; }
+  button:hover { filter:brightness(.97); } button:active { transform:scale(.97); }
+  .primary { background:#087f79;color:white; } .soft { background:#fff0f7;color:#9c2765; } .yellow { background:#fff1bd;color:#775500; }
+  .teams { display:grid; grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:13px; margin-top:14px; }
+  .team { background:white; border:2px solid #dceaf4; border-radius:17px; padding:13px; box-shadow:0 4px 12px #1c3c550c; min-width:0; }
+  .team:nth-child(3n+1){border-top:6px solid #f39acb}.team:nth-child(3n+2){border-top:6px solid #f5d45b}.team:nth-child(3n){border-top:6px solid #79cfc7}
+  .team input { width:100%; border:0; border-bottom:1px dotted #aab9c5; padding:5px 2px 8px; font-size:16px; font-weight:800; text-align:center; color:#273c4c; outline:none; background:transparent; }
+  .score { font-size:44px; font-weight:900; text-align:center; color:#087f79; margin:8px 0; font-variant-numeric:tabular-nums; }
+  .actions { display:flex; align-items:center; justify-content:center; gap:12px; }
+  .actions button { width:42px;height:42px;padding:0;font-size:24px;border-radius:50%; }
+  .minus { background:#fce8f1;color:#b33470; } .plus { background:#dff5ee;color:#087f79; }
+  .leaderboard { background:#fff8dc; border:1px solid #f1df9b; border-radius:18px; padding:16px; margin-top:22px; }
+  .leaderboard h2 { text-align:center; margin:0 0 10px; font-size:20px; }
+  .leader-row { display:flex; justify-content:space-between; gap:12px; padding:7px 4px; border-bottom:1px dashed #e6d89f; }
+  .leader-row:last-child { border-bottom:0; }
+  .winner { display:none; background:#e7f7ee; border:2px solid #9ed9b4; border-radius:16px; padding:15px; text-align:center; margin-top:15px; font-weight:800; color:#176b43; }
+  .footer-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:18px; }
+  .note { text-align:center; color:#688092; font-size:12px; margin-top:18px; }
+  @media(max-width:480px){ .page{padding:10px 9px 25px}.sky{padding:20px 10px}.teams{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.team{padding:10px}.score{font-size:38px}.team input{font-size:14px} }
+  @media print { body{background:white}.page{padding:0}.toolbar,.footer-actions,.note{display:none!important}.team{break-inside:avoid;box-shadow:none}.sky{border:0} }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="sky">
+    <div class="cloud one"></div><div class="cloud two"></div>
+    <div class="logo" aria-label="Kapooy"><span>K</span><span>A</span><span>P</span><span>O</span><span>O</span><span>Y</span></div>
+    <h1>Score Sheets</h1>
+    <p class="subtitle">Spin • Play • Learn • Score!</p>
+  </header>
+
+  <section class="toolbar" aria-label="Scoreboard settings">
+    <div class="control">
+      <label for="teamCount">Number of teams</label>
+      <input id="teamCount" type="number" min="2" max="20" value="6">
+      <button class="primary" id="updateTeams">Update</button>
+    </div>
+    <button class="yellow" id="finish">Finish Game</button>
+  </section>
+
+  <section id="teams" class="teams" aria-label="Team scores"></section>
+
+  <section class="leaderboard">
+    <h2>🏆 Leaderboard</h2>
+    <div id="ranking"></div>
+  </section>
+  <div id="winner" class="winner" role="status"></div>
+
+  <div class="footer-actions">
+    <button class="primary" id="reset">Reset New Game</button>
+    <button class="soft" id="print">Print Score Sheet</button>
+  </div>
+  <p class="note">KAPOOY • A fun way to learn together</p>
+</main>
+<script>
+(() => {
+  const teamsEl = document.getElementById('teams');
+  const countEl = document.getElementById('teamCount');
+  const rankingEl = document.getElementById('ranking');
+  const winnerEl = document.getElementById('winner');
+  let teams = [];
+  let finished = false;
+
+  function render() {
+    teamsEl.innerHTML = '';
+    teams.forEach((team, index) => {
+      const card = document.createElement('article');
+      card.className = 'team';
+      const name = document.createElement('input');
+      name.type = 'text'; name.maxLength = 24; name.setAttribute('aria-label', `Team ${index+1} name`);
+      name.value = team.name;
+      name.addEventListener('input', e => { team.name = e.target.value; renderRanking(); });
+      const score = document.createElement('div');
+      score.className = 'score'; score.textContent = team.score;
+      const actions = document.createElement('div'); actions.className = 'actions';
+      const minus = document.createElement('button'); minus.className = 'minus'; minus.textContent = '−'; minus.setAttribute('aria-label', `Subtract one point from ${team.name}`);
+      minus.addEventListener('click', () => changeScore(index, -1));
+      const plus = document.createElement('button'); plus.className = 'plus'; plus.textContent = '+'; plus.setAttribute('aria-label', `Add one point to ${team.name}`);
+      plus.addEventListener('click', () => changeScore(index, 1));
+      actions.append(minus, plus); card.append(name, score, actions); teamsEl.append(card);
+    });
+    renderRanking();
+  }
+  function renderRanking() {
+    const sorted = teams.map((t,i)=>({...t,index:i})).sort((a,b)=>b.score-a.score || a.index-b.index);
+    rankingEl.innerHTML = '';
+    sorted.forEach((t, position) => {
+      const row = document.createElement('div'); row.className = 'leader-row';
+      const left = document.createElement('span'); left.textContent = `${position+1}. ${t.name || `Team ${t.index+1}`}`;
+      const right = document.createElement('strong'); right.textContent = `${t.score} pts`;
+      row.append(left,right); rankingEl.append(row);
+    });
+  }
+  function changeScore(index, amount) {
+    if (finished) return;
+    teams[index].score = Math.max(0, teams[index].score + amount);
+    render();
+  }
+  function setTeamCount() {
+    const count = Math.max(2, Math.min(20, Number.parseInt(countEl.value,10) || 6));
+    countEl.value = count;
+    const old = teams;
+    teams = Array.from({length:count},(_,i)=>old[i] ? old[i] : {name:`Team ${i+1}`,score:0});
+    finished = false; winnerEl.style.display='none'; render();
+  }
+  document.getElementById('updateTeams').addEventListener('click', setTeamCount);
+  document.getElementById('reset').addEventListener('click', () => {
+    teams.forEach((t,i)=>{t.name=`Team ${i+1}`;t.score=0;});
+    finished=false; winnerEl.style.display='none'; render();
+  });
+  document.getElementById('finish').addEventListener('click', () => {
+    if (!teams.length) return;
+    finished=true;
+    const high=Math.max(...teams.map(t=>t.score));
+    const winners=teams.filter(t=>t.score===high).map(t=>t.name || 'Unnamed team');
+    winnerEl.textContent = high===0 ? 'Game finished! Great playing!' : (winners.length>1 ? `It's a tie! ${winners.join(' and ')} finish with ${high} points!` : `🎉 ${winners[0]} wins with ${high} points!`);
+    winnerEl.style.display='block';
+  });
+  document.getElementById('print').addEventListener('click',()=>window.print());
+  teams = Array.from({length:6},(_,i)=>({name:`Team ${i+1}`,score:0}));
+  render();
+})();
+</script>
+</body>
+</html>
